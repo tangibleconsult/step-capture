@@ -1,5 +1,7 @@
-// IndexedDB storage shared by the service worker and extension pages.
+// IndexedDB storage shared by the recorders and the library/editor pages.
 // Stores: "guides" (guide objects, keyed by id) and "images" (screenshot Blobs, keyed by id).
+
+import { loadSettings, storeSettings } from 'sc-platform';
 
 const DB_NAME = 'stepcapture';
 const DB_VERSION = 1;
@@ -75,10 +77,9 @@ export const DEFAULT_SETTINGS = {
   model: 'claude-opus-5-5',
   redaction: 'sensitive', // "sensitive" | "all-inputs"
   aiImages: true,
+  captureArea: 'screen', // desktop only: "screen" (the monitor clicked on) | "window"
+  monitor: 'all', // desktop only: "all" or a display id
 };
 
-export async function getSettings() {
-  const { settings } = await chrome.storage.local.get('settings');
-  return { ...DEFAULT_SETTINGS, ...(settings || {}) };
-}
-export const saveSettings = (settings) => chrome.storage.local.set({ settings });
+export const getSettings = async () => ({ ...DEFAULT_SETTINGS, ...(await loadSettings()) });
+export const saveSettings = storeSettings;

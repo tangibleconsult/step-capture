@@ -1,5 +1,7 @@
+import { isDesktop, exportPdf, listMonitors, onGuideUpdated } from 'sc-platform';
 import { getGuide, putGuide, listGuides, deleteGuide, getImage, putImage, deleteImage, newGuide, uid, getSettings, saveSettings } from './db.js';
 import { defaultTitle, hostOf } from './titles.js';
+import { pixelate } from './recorder-core.js';
 import { exportMarkdownZip, exportHTML, exportJSON, download, slug } from './export.js';
 import { generateGuideText, describeApiError } from './ai.js';
 
@@ -83,7 +85,7 @@ async function renderLibrary() {
   const guides = await listGuides();
   grid.replaceChildren();
   if (!guides.length) {
-    grid.append(h('div', { class: 'empty', style: 'grid-column:1/-1' }, 'No guides yet. Click the StepCapture button in your toolbar and press Start recording.'));
+    grid.append(h('div', { class: 'empty', style: 'grid-column:1/-1' }, isDesktop ? 'No guides yet. Press Record to capture your first one.' : 'No guides yet. Click the StepCapture button in your toolbar and press Start recording.'));
     return;
   }
   for (const g of guides) {
@@ -197,13 +199,16 @@ function stepCard(st, i) {
   if (st.kind !== 'note') metaBits.push(st.kind);
   if (st.target?.label) metaBits.push(`“${st.target.label}”`);
   if (st.url) metaBits.push(hostOf(st.url));
+  if (st.app) metaBits.push(st.app);
   if (st.sensitive) metaBits.push('🔒 redacted value');
+  if (st.checkPrivacy && st.screenshotId) metaBits.push('⚠ check this image for private information');
 
   const tools = h('div', { class: 'step-tools' },
     h('button', { title: 'Move up', onclick: () => move(i, i - 1), disabled: i === 0 }, '↑'),
     h('button', { title: 'Move down', onclick: () => move(i, i + 1), disabled: i === guide.steps.length - 1 }, '↓'),
     st.note ? null : h('button', { onclick: () => { st.note = { kind: 'tip', text: '' }; save(); renderSteps(); } }, '+ Note'),
     st.screenshotId ? h('button', { onclick: () => { st.showScreenshot = !st.showScreenshot; save(); renderSteps(); } }, st.showScreenshot ? 'Hide image' : 'Show image') : null,
+    st.screenshotId && st.showScreenshot ? h('button', { title: 'Permanently blur part of the image', 'aria-pressed': 'false', class: 'blur-toggle' }, 'Blur') : null,
     st.titleIsAuto === false && st.kind !== 'note' ? h('button', { title: 'Reset to the recorded action', onclick: () => { st.title = defaultTitle(st); st.titleIsAuto = true; save(); renderSteps(); } }, 'Reset') : null,
     h('button', { title: 'Insert a text step below', onclick: () => { guide.steps.splice(i + 1, 0, textStep()); save(); renderSteps(); } }, '+ Step'),
     h('button', { class: 'danger', title: 'Delete step', onclick: () => removeStep(i) }, 'Delete'));
@@ -234,7 +239,7 @@ function stepCard(st, i) {
     li.append(box);
   }
 
-  if (st.screenshotId && st.showScreenshot) li.append(shotView(st));
+  if (st.screenshotId && st.showScreenshot) li.append(shotView(st, $('.blur-toggle', tools)));
 
   // Drag and drop reordering (from the number badge).
   const handle = $('.handle', li);
@@ -251,11 +256,15 @@ function stepCard(st, i) {
 }
 
 // Screenshot with an editable highlight: drag on the image to draw a new box, click to remove.
-function shotView(st) {
+// With the Blur tool on, dragging pixelates that part of the stored image instead.
+function shotView(st, blurBtn) {
   const img = h('img', { alt: '' });
   imgUrl(st.screenshotId).then((u) => u && (img.src = u));
+  const HINT = 'Drag to move the highlight · click to remove it';
+  const hint = h('span', { class: 'hint' }, HINT);
   const hl = h('div', { class: 'hl' });
-  const wrap = h('div', { class: 'shot' }, img, hl, h('span', { class: 'hint' }, 'Drag to move the highlight · click to remove it'));
+  const blurBox = h('div', { class: 'blur-box', hidden: true });
+  const wrap = h('div', { class: 'shot' }, img, hl, blurBox, hint);
   const size = st.imageSize;
   const place = (r) => {
     if (!r || !size || st.showHighlight === false) { hl.hidden = true; return; }
@@ -269,6 +278,21 @@ function shotView(st) {
   place(st.highlight);
   if (!size) return wrap;
 
+  let blurring = false;
+  blurBtn.onclick = () => {
+    blurring = !blurring;
+    blurBtn.setAttribute('aria-pressed', String(blurring));
+    hint.textContent = blurring ? 'Drag over anything private to blur it' : HINT;
+  };
+  const drawBox = (r) => {
+    if (!blurring) return place(r);
+    blurBox.hidden = false;
+    Object.assign(blurBox.style, {
+      left: `${(r.x / size.w) * 100}%`, top: `${(r.y / size.h) * 100}%`,
+      width: `${(r.w / size.w) * 100}%`, height: `${(r.h / size.h) * 100}%`,
+    });
+  };
+
   let start = null;
   const toImg = (e) => {
     const b = wrap.getBoundingClientRect();
@@ -278,18 +302,42 @@ function shotView(st) {
   wrap.addEventListener('pointermove', (e) => {
     if (!start) return;
     const p = toImg(e);
-    place({ x: Math.min(start.x, p.x), y: Math.min(start.y, p.y), w: Math.abs(p.x - start.x), h: Math.abs(p.y - start.y) });
+    drawBox({ x: Math.min(start.x, p.x), y: Math.min(start.y, p.y), w: Math.abs(p.x - start.x), h: Math.abs(p.y - start.y) });
   });
   wrap.addEventListener('pointerup', (e) => {
     if (!start) return;
     const p = toImg(e);
     const r = { x: Math.min(start.x, p.x), y: Math.min(start.y, p.y), w: Math.abs(p.x - start.x), h: Math.abs(p.y - start.y) };
     start = null;
+    if (blurring) {
+      blurBox.hidden = true;
+      if (r.w >= 4 && r.h >= 4) blurImage(st, r).catch((err) => toast(`Blur failed: ${err.message}`));
+      return;
+    }
     if (r.w < 8 && r.h < 8) { st.showHighlight = false; place(null); toast('Highlight removed. Drag on the image to add one.'); }
     else { st.highlight = r; st.showHighlight = true; place(r); }
     save();
   });
   return wrap;
+}
+
+// The stored image is overwritten right away; the original lives in memory only while Undo is offered.
+async function blurImage(st, rect) {
+  const before = await getImage(st.screenshotId);
+  const bmp = await createImageBitmap(before);
+  const c = new OffscreenCanvas(bmp.width, bmp.height);
+  const ctx = c.getContext('2d');
+  ctx.drawImage(bmp, 0, 0);
+  pixelate(ctx, rect);
+  const store = async (blob) => {
+    await putImage(st.screenshotId, blob);
+    URL.revokeObjectURL(objectUrls.get(st.screenshotId));
+    objectUrls.delete(st.screenshotId);
+    const img = $(`.step[data-id="${st.id}"] .shot img`);
+    if (img) img.src = await imgUrl(st.screenshotId);
+  };
+  await store(await c.convertToBlob({ type: 'image/png' }));
+  toast('Area blurred.', { label: 'Undo', run: () => store(before) });
 }
 
 $('#btn-add-step').onclick = () => { guide.steps.push(textStep()); save(); renderSteps(); };
@@ -350,7 +398,7 @@ $('#export-menu').onclick = async (e) => {
   await save(true);
   const name = slug(guide.title);
   try {
-    if (kind === 'pdf') return void chrome.tabs.create({ url: chrome.runtime.getURL(`print.html#${guide.id}`) });
+    if (kind === 'pdf') return void await exportPdf(guide, `${name}.pdf`);
     toast('Preparing export…');
     if (kind === 'md') download(await exportMarkdownZip(guide), `${name}.zip`);
     if (kind === 'html') download(await exportHTML(guide), `${name}.html`);
@@ -368,6 +416,10 @@ async function openSettings() {
   $('#s-model').value = s.model;
   $('#s-redact').value = s.redaction;
   $('#s-images').checked = s.aiImages;
+  $('#s-area').value = s.captureArea;
+  const monitors = await listMonitors();
+  $('#s-monitor').replaceChildren(h('option', { value: 'all' }, 'All monitors'), ...monitors.map((m) => h('option', { value: m.id }, m.name)));
+  $('#s-monitor').value = monitors.some((m) => m.id === s.monitor) ? s.monitor : 'all';
   $('#settings').showModal();
 }
 $('#btn-settings').onclick = openSettings;
@@ -378,17 +430,19 @@ $('#settings').addEventListener('close', async () => {
     model: $('#s-model').value,
     redaction: $('#s-redact').value,
     aiImages: $('#s-images').checked,
+    captureArea: $('#s-area').value,
+    monitor: $('#s-monitor').value,
   });
   toast('Settings saved.');
 });
 
 // Live updates while a recording is adding steps to the open guide.
-chrome.runtime.onMessage.addListener(async (m) => {
-  if (m.type !== 'sc:guide-updated') return;
+onGuideUpdated(async (m) => {
   if (guide && m.guideId === guide.id) {
     const fresh = await getGuide(guide.id);
     if (fresh) { guide = fresh; renderSteps(); }
   } else if (!guide) renderLibrary();
 });
 
+document.body.classList.add(isDesktop ? 'on-desktop' : 'in-chrome');
 route();

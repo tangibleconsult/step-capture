@@ -1,9 +1,7 @@
 // Service worker: owns recording state, takes screenshots, applies redaction,
 // and writes steps into the active guide.
-import { getGuide, putGuide, putImage, deleteImage, newGuide, uid, getSettings } from './db.js';
-import { defaultTitle } from './titles.js';
-
-const MAX_SHOT_WIDTH = 1920;
+import { putGuide, newGuide, getSettings } from './db.js';
+import { addStep as addStepToGuide } from './recorder-core.js';
 
 async function getState() {
   const { rec } = await chrome.storage.session.get('rec');
@@ -41,107 +39,14 @@ async function capture(windowId) {
   }
 }
 
-// Pixelate redacted regions, scale down very large captures, and convert rects to image pixels.
-async function processShot(dataUrl, step) {
-  const blob = await (await fetch(dataUrl)).blob();
-  const bmp = await createImageBitmap(blob);
-  const vw = step.viewport?.w || bmp.width;
-  const scaleIn = bmp.width / vw; // CSS px -> captured px
-  const out = Math.min(1, MAX_SHOT_WIDTH / bmp.width);
-  const W = Math.round(bmp.width * out), H = Math.round(bmp.height * out);
-  const canvas = new OffscreenCanvas(W, H);
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(bmp, 0, 0, W, H);
-  const k = scaleIn * out;
-
-  for (const r of step.redact || []) {
-    const x = Math.max(0, Math.floor(r.x * k)), y = Math.max(0, Math.floor(r.y * k));
-    const w = Math.min(W - x, Math.ceil(r.w * k)), h = Math.min(H - y, Math.ceil(r.h * k));
-    if (w <= 0 || h <= 0) continue;
-    // Pixelate: shrink the region hard, then draw it back without smoothing.
-    const cell = 10;
-    const sw = Math.max(1, Math.round(w / cell)), sh = Math.max(1, Math.round(h / cell));
-    const tmp = new OffscreenCanvas(sw, sh);
-    tmp.getContext('2d').drawImage(canvas, x, y, w, h, 0, 0, sw, sh);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(tmp, 0, 0, sw, sh, x, y, w, h);
-    ctx.imageSmoothingEnabled = true;
-    ctx.fillStyle = 'rgba(40,40,48,.55)';
-    ctx.fillRect(x, y, w, h);
-  }
-
-  const png = await canvas.convertToBlob({ type: 'image/png' });
-  const hl = step.rect
-    ? { x: step.rect.x * k, y: step.rect.y * k, w: step.rect.w * k, h: step.rect.h * k }
-    : null;
-  return { blob: png, width: W, height: H, highlight: hl };
-}
-
 async function addStep(raw, sender) {
   const rec = await getState();
   if (!rec.recording || rec.paused || !rec.guideId) return;
-  const guide = await getGuide(rec.guideId);
-  if (!guide) return;
-  const last = guide.steps[guide.steps.length - 1];
-
-  // Enter right after typing in the same field: fold it into the typing step.
-  if (raw.kind === 'key' && last?.kind === 'type' && last.target?.selector === raw.target?.selector) {
-    last.pressEnter = true;
-    if (last.titleIsAuto) last.title = defaultTitle(last);
-    await putGuide(guide);
-    return;
-  }
-  // Duplicate type event (Enter flush followed by change on blur).
-  if (raw.kind === 'type' && last?.kind === 'type' && last.target?.selector === raw.target?.selector &&
-      last.value === raw.value && Date.now() - last.timestamp < 15000) return;
-  // Empty text entry carries no instruction.
-  if (raw.kind === 'type' && !raw.sensitive && !raw.value) return;
-
-  const shot = await capture(sender.tab.windowId);
-
-  const step = {
-    id: uid(),
-    kind: raw.kind,
-    title: '',
-    titleIsAuto: true,
-    description: '',
-    note: null,
-    url: raw.url,
-    pageTitle: raw.pageTitle,
-    target: raw.target || null,
-    value: raw.value ?? null,
-    sensitive: !!raw.sensitive,
-    screenshotId: null,
-    imageSize: null,
-    highlight: null,
-    showScreenshot: true,
-    expected: '',
-    timestamp: Date.now(),
-  };
-  step.title = defaultTitle(step);
-
-  if (shot) {
-    try {
-      const p = await processShot(shot, raw);
-      step.screenshotId = uid();
-      await putImage(step.screenshotId, p.blob);
-      step.imageSize = { w: p.width, h: p.height };
-      step.highlight = p.highlight;
-    } catch (e) {
-      console.warn('[StepCapture] screenshot processing failed', e);
-    }
-  }
-
-  // Click into a text field followed by typing in it: keep only the typing step.
-  if ((raw.kind === 'type' || raw.kind === 'select') && last?.kind === 'click' && last.focusOnly && last.target?.selector === raw.target?.selector) {
-    guide.steps.pop();
-    if (last.screenshotId) await deleteImage(last.screenshotId);
-  }
-  if (raw.kind === 'click' && raw.focusOnly) step.focusOnly = true;
-
-  guide.steps.push(step);
-  await putGuide(guide);
-  chrome.runtime.sendMessage({ type: 'sc:guide-updated', guideId: guide.id, count: guide.steps.length }).catch(() => {});
+  const guide = await addStepToGuide(rec.guideId, raw, async () => {
+    const shot = await capture(sender.tab.windowId);
+    return shot && createImageBitmap(await (await fetch(shot)).blob());
+  });
+  if (guide) chrome.runtime.sendMessage({ type: 'sc:guide-updated', guideId: guide.id, count: guide.steps.length }).catch(() => {});
 }
 
 async function addNavigateStep(tabId, url) {

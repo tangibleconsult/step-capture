@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "StepCapture",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "description": "Record browser workflows as step-by-step SOPs and AI agent guides.",
   "permissions": ["storage", "tabs", "webNavigation", "unlimitedStorage"],
   "host_permissions": ["<all_urls>"],

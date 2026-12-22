@@ -1,0 +1,38 @@
+# Tests the desktop app on real Windows with real input, then builds the installer.
+name: Desktop app
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run package
+      - run: npm install --no-save playwright
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      - name: Record and export with the packaged app
+        run: node desktop/test/e2e.mjs
+        env:
+          APP: ${{ github.workspace }}\release\win-unpacked\StepCapture.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-output
+          path: test/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StepCapture-Setup
+          path: release/StepCapture-Setup-*.exe
+          if-no-files-found: error

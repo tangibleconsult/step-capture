@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StepCapture recording controls</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+body{display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;background:#17181c;color:#fff;font:13px system-ui,-apple-system,"Segoe UI",sans-serif;border:1px solid #3a3c44;-webkit-app-region:drag;user-select:none}
+#dot{width:10px;height:10px;border-radius:50%;background:#e5484d;flex:none}
+.paused #dot{background:#8a8f98}
+#status{flex:1;white-space:nowrap}
+button{white-space:nowrap;font:inherit;font-weight:600;color:#fff;background:#33353d;border:0;border-radius:7px;padding:7px 12px;cursor:pointer;-webkit-app-region:no-drag}
+button:hover{filter:brightness(1.2)}
+#stop{background:#d93036}
+</style>
+</head>
+<body>
+  <span id="dot"></span><span id="status" role="status">Starting…</span>
+  <button id="pause">Pause</button>
+  <button id="stop">■ Stop</button>
+  <script src="pill.js" type="module"></script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 // service worker, which takes the screenshot. Runs on every page; the service
 // worker drops events when no recording is active.
 
-const SENSITIVE_RE = /pass(word|code)?|pwd|secret|token|api[-_]?key|ssn|social.?security|card|cc-?(num|csc|exp)|cvv|cvc|pin\b|iban|account.?num|routing|otp|2fa|mfa/i;
+import { SENSITIVE_RE } from './sensitive.js';
 
 let recording = false;
 let redaction = 'sensitive';

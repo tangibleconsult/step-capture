@@ -1,6 +1,6 @@
 # StepCapture
 
-Record a workflow in Chrome and get a step-by-step guide with annotated screenshots.
+Record a workflow in Chrome, or in any Windows program with the desktop app, and get a step-by-step guide with annotated screenshots.
 Built for writing SOPs for people and runbooks for AI agents.
 
 ## What it does
@@ -36,11 +36,32 @@ npm run build        # outputs dist/
 4. Open **Settings** and paste an Anthropic API key to use **Write with Claude** (default model: Claude Opus 5.5).
 5. Choose **SOP for people** or **AI agent guide**, tidy up, then **Export**.
 
+## Desktop app (Windows)
+
+Records clicks, typing and shortcuts in any program, including browsers, across all your monitors. It has the same editor and exports as the extension. No API key is needed except for **Write with Claude**.
+
+1. Run `StepCapture-Setup-<version>.exe`. It is not code-signed, so Windows SmartScreen warns first: choose **More info > Run anyway**.
+2. Press **Record** (or `Ctrl+Alt+R`) and do the task. A small bar with **Pause** and **Stop** stays on screen and is kept out of the screenshots.
+3. Press **Stop**. The guide opens with steps such as *Click the "Save order" button*.
+
+By default each screenshot shows the entire monitor you clicked on. **Settings** can limit screenshots to the program window, or recording to one monitor.
+
+- Mouse and keyboard are only watched while recording. Key presses only signal that typing happened; the text is read from the field itself, and never from password or secret-looking fields.
+- Control names come from Windows UI Automation. A program that doesn't provide them (some games, remote desktops, custom-drawn apps) gives steps that name the window instead.
+- Fields that look sensitive are blurred, but other private things on screen are not. Use **Blur** on a step's image, and check images marked ⚠.
+- Programs running as administrator can only be recorded if StepCapture is too.
+- Guides in the app and in the extension are separate. Move one with **Export > JSON backup** and **Import JSON**.
+
+The installer is built and tested on Windows by the *Desktop app* GitHub workflow (`StepCapture-Setup` artifact). To build it yourself on Windows: `npm install && npm run package`.
+
 ## Development
 
 ```bash
 npm run watch                 # rebuild on change; reload the extension in chrome://extensions
 node test/e2e.mjs             # end-to-end test in headless Chromium (needs Playwright)
+npm run desktop               # run the desktop app from source
+npm test                      # desktop recorder unit tests
+node desktop/test/e2e.mjs     # desktop end-to-end test with real input (moves the mouse)
 ```
 
 Source lives in `extension/src/`:
@@ -48,11 +69,15 @@ Source lives in `extension/src/`:
 | File | Role |
 |---|---|
 | `content.js` | Turns page interactions into step events; finds labels, selectors and sensitive fields |
-| `background.js` | Recording state, screenshots, redaction, step merging, storage |
+| `background.js` | Recording state and screenshots in Chrome |
+| `recorder-core.js` | Step merging, screenshot redaction and storage (shared with the desktop app) |
+| `platform.js` | What the shared pages need from Chrome; the desktop version is `desktop/ui/platform.js` |
 | `editor.js` | Library and guide editor |
 | `ai.js` | Claude API call (structured JSON output) |
 | `export.js` | Annotated images, Markdown, HTML, JSON |
 | `print.js` | Print view used for PDF export |
+
+The desktop app lives in `desktop/`: `src/main.js` (windows and recording control), `src/session.js` (input events to steps), `ui/recorder.js` (screen capture), `native/UiaHelper.cs` (names of controls on Windows).
 
 ## Notes and limits
 
