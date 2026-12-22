@@ -11,13 +11,13 @@ const el = (o) => ({ type: 'Button', name: 'Save', autoId: 'btnSave', password: 
 
 function setup(answers, settings = {}) {
   const steps = [];
-  let grabs = 0;
+  let grabs = 0, time = 0;
   const helper = { request: async (cmd, args) => (typeof answers[cmd] === 'function' ? answers[cmd](args) : answers[cmd] ?? null) };
   const s = new Session({
-    helper, displays: () => DISPLAYS, grab: () => ++grabs, isOwn: () => false, isShortcut: () => false,
+    now: () => time, helper, displays: () => DISPLAYS, grab: () => ++grabs, isOwn: () => false, isShortcut: () => false,
     emit: (raw) => { if (raw) steps.push(raw); }, settings: { redaction: 'sensitive', captureArea: 'screen', monitor: 'all', ...settings },
   });
-  const click = (x, y, o = {}) => { const e = { x, y, button: 1, clicks: 1, ...o }; s.mousedown(e); s.mouseup(e); };
+  const click = (x, y, { after = 2000, ...o } = {}) => { time += after; const e = { x, y, button: 1, ...o }; s.mousedown(e); s.mouseup(e); };
   const key = (code, o = {}) => { s.keydown({ keycode: code, ...o }); s.keyup({ keycode: code }); };
   return { s, steps, click, key, done: async () => { await s.finishAll(); return steps; } };
 }
@@ -95,17 +95,17 @@ test('shortcuts, right-clicks, double-clicks and drags', async () => {
   t.key(K.Ctrl, { ctrlKey: true });
   t.key(K.S, { ctrlKey: true });
   t.click(210, 310, { button: 2 });
-  t.click(210, 310, { clicks: 2 });
-  t.click(210, 310, { clicks: 3 });
-  t.s.mousedown({ x: 210, y: 310, button: 1, clicks: 1 }); t.s.mouseup({ x: 600, y: 310, button: 1, clicks: 1 });
+  t.click(210, 310); t.click(210, 310, { after: 150 }); t.click(210, 310, { after: 150 });
+  t.click(210, 400);
+  t.s.mousedown({ x: 210, y: 310, button: 1 }); t.s.mouseup({ x: 600, y: 310, button: 1 });
   assert.deepEqual((await t.done()).map(defaultTitle), [
-    'Press Ctrl+S', 'Right-click the "PO-1" cell', 'Double-click the "PO-1" cell', 'Drag across the "PO-1" cell',
+    'Press Ctrl+S', 'Right-click the "PO-1" cell', 'Click the "PO-1" cell', 'Double-click the "PO-1" cell', 'Click the "PO-1" cell', 'Drag across the "PO-1" cell',
   ]);
 });
 
 test('two quick clicks on a button stay two clicks', async () => {
   const t = setup({ at: { el: el({ name: 'Next' }), win: win(), fg: win() }, fields });
-  t.click(210, 310); t.click(210, 310, { clicks: 2 });
+  t.click(210, 310); t.click(210, 310, { after: 150 });
   assert.deepEqual((await t.done()).map((s) => s.clicks), [undefined, undefined]);
 });
 

@@ -24,7 +24,7 @@ export class Helper {
     createInterface({ input: child.stdout }).on('line', (line) => {
       let msg;
       try { msg = JSON.parse(line); } catch { return; }
-      if (msg.error) console.warn('[helper]', msg.error);
+      if (msg.error) console.warn('[helper]', this.#pending.get(msg.id)?.cmd, msg.error);
       this.#pending.get(msg.id)?.done(msg);
     });
   }
@@ -49,7 +49,7 @@ export class Helper {
     return new Promise((resolve) => {
       const done = (msg) => { clearTimeout(timer); this.#pending.delete(id); resolve(msg); };
       const timer = setTimeout(done, timeout, null);
-      this.#pending.set(id, { done });
+      this.#pending.set(id, { cmd, done });
       this.#child.stdin.write(JSON.stringify({ id, cmd, ...args }) + '\n');
     });
   }

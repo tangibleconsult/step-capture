@@ -120,7 +120,6 @@ writeFileSync(path.join(OUT, 'desktop-guide.json'), JSON.stringify(guide, null, 
 console.log(guide.title);
 for (const s of guide.steps) console.log(` - ${s.title} | ${s.app} / ${s.pageTitle} | shot=${JSON.stringify(s.imageSize)} hl=${JSON.stringify(s.highlight)} check=${!!s.checkPrivacy}`);
 await editor.screenshot({ path: path.join(OUT, 'desktop-editor.png'), fullPage: true });
-if (process.env.CI) console.log('THUMB ' + (await editor.screenshot({ type: 'jpeg', quality: 35, fullPage: true, scale: 'css', clip: { x: 100, y: 0, width: 960, height: 2100 } })).toString('base64')); // TEMP
 
 // Export: HTML through the page, PDF through the main process with the save dialog answered.
 await app.evaluate(({ dialog, session }, out) => {

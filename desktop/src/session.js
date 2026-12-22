@@ -31,6 +31,7 @@ const clean = (s, max = 80) => {
   const t = String(s ?? '').replace(/\s+/g, ' ').trim();
   return t.length > max ? t.slice(0, max - 1) + '…' : t;
 };
+const DOUBLE_CLICK_MS = 500;
 const inside = (r, x, y) => r && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
 const area = (r) => (r ? r.w * r.h : 0);
 const union = (a, b) => {
@@ -47,10 +48,11 @@ export class Session {
   // helper: native UI helper. grab(): freezes the current picture of every monitor, returns its id.
   // emit(raw, grabId): one step, in order; raw === null releases the pictures unused.
   // displays(): [{ id, bounds }] in input-event coordinates. isOwn(x, y): the point is on our own UI.
-  constructor({ helper, grab, emit, displays, isOwn, isShortcut, settings }) {
-    Object.assign(this, { helper, grab, emit, displays, isOwn, isShortcut, settings });
+  constructor({ helper, grab, emit, displays, isOwn, isShortcut, settings, now = Date.now }) {
+    Object.assign(this, { helper, grab, emit, displays, isOwn, isShortcut, settings, now });
     this.queue = Promise.resolve();
     this.down = null;
+    this.press = null; // the last mouse press, for counting multiple clicks
     this.typing = null;
     this.held = new Set();
     this.lastPoint = null;
@@ -82,7 +84,16 @@ export class Session {
 
   // ---------- mouse ----------
 
+  // The input hook has its own click counter, but on Windows it also counts clicks seconds apart.
+  countClicks(e) {
+    const p = this.press, now = this.now();
+    const again = p && p.button === e.button && now - p.time <= DOUBLE_CLICK_MS && Math.hypot(e.x - p.x, e.y - p.y) < 6;
+    this.press = { x: e.x, y: e.y, button: e.button, time: now, clicks: again ? p.clicks + 1 : 1 };
+    return this.press.clicks;
+  }
+
   mousedown(e) {
+    const clicks = this.countClicks(e);
     this.lastPoint = { x: e.x, y: e.y };
     if (this.isOwn(e.x, e.y)) { this.down = null; return; }
     this.flushTyping();
@@ -90,7 +101,7 @@ export class Session {
     if (!this.isRecorded(display)) { this.down = null; return; }
     const at = this.helper.request('at', { x: e.x, y: e.y });
     const redact = at.then((r) => this.redaction(r?.win, r?.fg));
-    this.down = { x: e.x, y: e.y, button: e.button, clicks: e.clicks, display, at, redact, frame: this.grab() };
+    this.down = { x: e.x, y: e.y, button: e.button, clicks, display, at, redact, frame: this.grab() };
   }
 
   mouseup(e) {

@@ -63,16 +63,22 @@ static class UiaHelper
         {
             var req = json.Deserialize<Dictionary<string, object>>(line);
             reply["id"] = req["id"];
-            switch ((string)req["cmd"])
-            {
-                case "at": At(Convert.ToInt32(req["x"]), Convert.ToInt32(req["y"]), reply); break;
-                case "focused": Focused(reply); break;
-                case "value": Value(reply); break;
-                case "fields": Fields(new IntPtr(Convert.ToInt64(req["hwnd"])), reply); break;
-            }
+            try { Answer(req, reply); }
+            catch (COMException) { Thread.Sleep(50); Answer(req, reply); } // programs that are busy fail the first call
         }
         catch (Exception e) { reply["error"] = e.GetType().Name + ": " + e.Message; }
         lock (OutLock) output.WriteLine(json.Serialize(reply));
+    }
+
+    static void Answer(Dictionary<string, object> req, Dictionary<string, object> reply)
+    {
+        switch ((string)req["cmd"])
+        {
+            case "at": At(Convert.ToInt32(req["x"]), Convert.ToInt32(req["y"]), reply); break;
+            case "focused": Focused(reply); break;
+            case "value": Value(reply); break;
+            case "fields": Fields(new IntPtr(Convert.ToInt64(req["hwnd"])), reply); break;
+        }
     }
 
     static void At(int x, int y, Dictionary<string, object> reply)
@@ -104,6 +110,8 @@ static class UiaHelper
 
     static void Fields(IntPtr hwnd, Dictionary<string, object> reply)
     {
+        // Looked up before the cache is active: an element from a None-mode cache can't be searched.
+        AutomationElement window = AutomationElement.FromHandle(hwnd);
         var cache = new CacheRequest { AutomationElementMode = AutomationElementMode.None };
         cache.Add(AutomationElement.NameProperty);
         cache.Add(AutomationElement.AutomationIdProperty);
@@ -113,7 +121,7 @@ static class UiaHelper
         var list = new List<object>();
         using (cache.Activate())
         {
-            var found = AutomationElement.FromHandle(hwnd).FindAll(TreeScope.Descendants,
+            var found = window.FindAll(TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit));
             foreach (AutomationElement el in found)
             {
