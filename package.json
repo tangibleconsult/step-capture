@@ -1,20 +1,66 @@
 {
   "name": "stepcapture",
-  "version": "1.0.0",
-  "description": "Record browser workflows as step-by-step SOPs and AI agent guides",
+  "version": "1.1.0",
+  "description": "Record workflows in Chrome or on the desktop as step-by-step SOPs and AI agent guides",
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "test": "node --test test/"
+    "build:desktop": "node build.mjs --desktop && node desktop/native/build.mjs",
+    "desktop": "npm run build:desktop && electron .",
+    "package": "npm run build:desktop && electron-builder --publish never",
+    "test": "node --test desktop/test/session.test.mjs"
   },
   "license": "ISC",
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
-    "jszip": "^3.10.2"
+    "uiohook-napi": "^1.5.5"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "@anthropic-ai/sdk": "^1.14.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "jszip": "^3.10.2"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "author": "Tangible Consult",
+  "main": "dist-desktop/main.cjs",
+  "build": {
+    "appId": "com.tangibleconsult.stepcapture",
+    "productName": "StepCapture",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist-desktop/**",
+      "!**/*.map",
+      "!**/prebuilds/{darwin,linux}*/**"
+    ],
+    "npmRebuild": false,
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/icon.png",
+      "extraResources": [
+        {
+          "from": "desktop/native/bin/ui-helper.exe",
+          "to": "ui-helper.exe"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "StepCapture-Setup-${version}.${ext}"
+    }
+  }
 }

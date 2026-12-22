@@ -1,3 +1,4 @@
+import { printReady } from 'sc-platform';
 import { getGuide } from './db.js';
 import { DOC_CSS, guideBodyHTML, renderAnnotated, visibleSteps } from './export.js';
 
@@ -14,5 +15,5 @@ import { DOC_CSS, guideBodyHTML, renderAnnotated, visibleSteps } from './export.
   document.getElementById('doc').innerHTML = guideBodyHTML(guide, (s) => urls.get(s.id));
   document.getElementById('print').onclick = () => print();
   await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
-  setTimeout(() => print(), 300);
+  printReady();
 })();

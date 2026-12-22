@@ -1,0 +1,50 @@
+// Client for the native UI helper (desktop/native). Every call resolves, to null when the
+// helper is missing, slow or failing, so recording carries on without control names.
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+
+export class Helper {
+  #file; #args; #child = null; #pending = new Map(); #id = 0; #crashes = 0;
+
+  constructor(file, args = []) { this.#file = file; this.#args = args; }
+
+  start() {
+    if (!this.#file || this.#child || this.#crashes > 5) return;
+    const child = spawn(this.#file, this.#args, { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+    this.#child = child;
+    const gone = () => {
+      if (this.#child !== child) return;
+      this.#child = null;
+      this.#crashes++;
+      for (const { done } of this.#pending.values()) done(null);
+    };
+    child.on('error', gone);
+    child.on('exit', gone);
+    child.stdin.on('error', () => {});
+    createInterface({ input: child.stdout }).on('line', (line) => {
+      let msg;
+      try { msg = JSON.parse(line); } catch { return; }
+      if (msg.error) console.warn('[helper]', msg.error);
+      this.#pending.get(msg.id)?.done(msg);
+    });
+  }
+
+  stop() {
+    const child = this.#child;
+    this.#child = null;
+    for (const { done } of this.#pending.values()) done(null);
+    child?.kill();
+  }
+
+  request(cmd, args = {}, timeout = 1200) {
+    this.start();
+    if (!this.#child) return Promise.resolve(null);
+    const id = ++this.#id;
+    return new Promise((resolve) => {
+      const done = (msg) => { clearTimeout(timer); this.#pending.delete(id); resolve(msg); };
+      const timer = setTimeout(done, timeout, null);
+      this.#pending.set(id, { done });
+      this.#child.stdin.write(JSON.stringify({ id, cmd, ...args }) + '\n');
+    });
+  }
+}

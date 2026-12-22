@@ -74,9 +74,11 @@ export function slug(s) {
 function agentFacts(step) {
   const out = [];
   if (step.url) out.push(['URL', step.url]);
+  if (step.app) out.push(['Program', step.app], ['Window', step.pageTitle]);
+  if (step.key) out.push(['Keys', step.key]);
   if (step.target?.selector) out.push(['Selector', step.target.selector]);
   if (step.kind === 'type' || step.kind === 'select') {
-    out.push(['Value', step.sensitive ? '(secret: use stored credential)' : step.value]);
+    out.push(['Value', step.sensitive ? '(secret: use stored credential)' : step.value ?? '(your text)']);
   }
   if (step.expected) out.push(['Expected', step.expected]);
   return out;

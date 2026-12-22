@@ -10,6 +10,7 @@
   <header class="topbar">
     <a href="#" class="brand"><span class="dot"></span>StepCapture</a>
     <nav>
+      <button id="btn-record" class="record desktop-only">● Record</button>
       <button id="btn-settings" class="ghost">Settings</button>
     </nav>
   </header>
@@ -22,7 +23,8 @@
         <button id="btn-new">New blank guide</button>
       </div>
     </div>
-    <p class="muted">Start a recording from the StepCapture toolbar button, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>.</p>
+    <p class="muted chrome-only">Start a recording from the StepCapture toolbar button, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>.</p>
+    <p class="muted desktop-only">Press <b>Record</b> or <kbd id="record-key"></kbd>, then do the task in any program. Each click and entry becomes a step.</p>
     <div id="guide-grid" class="grid"></div>
   </main>
 
@@ -40,7 +42,7 @@
         <div class="menu">
           <button id="btn-export">Export ▾</button>
           <div class="menu-list" id="export-menu" hidden>
-            <button data-exp="pdf">PDF (print)</button>
+            <button data-exp="pdf">PDF</button>
             <button data-exp="html">HTML page</button>
             <button data-exp="md">Markdown (.zip)</button>
             <button data-exp="json">JSON backup</button>
@@ -59,7 +61,8 @@
       <h2>Settings</h2>
       <label>Anthropic API key
         <input id="s-key" type="password" autocomplete="off" placeholder="sk-ant-…">
-        <small>Stored only in this browser. Used to call the Claude API directly.</small>
+        <small class="chrome-only">Stored only in this browser. Used to call the Claude API directly.</small>
+        <small class="desktop-only">Stored encrypted on this computer. Used to call the Claude API directly.</small>
       </label>
       <label>Model
         <select id="s-model">
@@ -73,7 +76,17 @@
           <option value="sensitive">Blur sensitive fields (passwords, cards, tokens…)</option>
           <option value="all-inputs">Blur every text field</option>
         </select>
-        <small>Mark any element with <code>data-sc-redact</code> to always blur it.</small>
+        <small class="chrome-only">Mark any element with <code>data-sc-redact</code> to always blur it.</small>
+      </label>
+      <label class="desktop-only">Screenshots show
+        <select id="s-area">
+          <option value="screen">The entire screen you clicked on</option>
+          <option value="window">Only the program window you are using</option>
+        </select>
+      </label>
+      <label class="desktop-only">Record on
+        <select id="s-monitor"></select>
+        <small>Clicks on other monitors are ignored.</small>
       </label>
       <label class="check"><input id="s-images" type="checkbox"> Send screenshots to Claude for better step text</label>
       <div class="dialog-actions">

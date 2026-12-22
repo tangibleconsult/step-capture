@@ -13,6 +13,8 @@ button.ghost,.btn.ghost{background:transparent}
 kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--card)}
 code{font:13px ui-monospace,monospace;background:var(--soft);padding:1px 4px;border-radius:4px}
 .muted{color:var(--muted)}
+.in-chrome .desktop-only,.on-desktop .chrome-only{display:none!important}
+button.record{background:#d93036;border-color:#d93036;color:#fff;font-weight:600}
 .topbar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--line)}
 .brand{font-weight:700;color:var(--fg);text-decoration:none;display:flex;gap:8px;align-items:center}
 .dot{width:11px;height:11px;border-radius:3px;background:var(--accent)}
@@ -68,6 +70,8 @@ textarea:focus{outline:none;border-color:var(--accent);background:var(--card)}
 .shot{position:relative;margin:12px 0 0 40px;border-radius:10px;overflow:hidden;border:1px solid var(--line);cursor:crosshair;user-select:none;line-height:0}
 .shot img{width:100%;display:block;pointer-events:none}
 .shot .hl{position:absolute;border:3px solid var(--accent);border-radius:7px;box-shadow:0 0 0 9999px rgba(10,12,20,.25);pointer-events:none}
+.shot .blur-box{position:absolute;background:rgba(20,22,30,.7);border:1px dashed #fff;pointer-events:none}
+.step-tools button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .shot .hint{position:absolute;right:8px;bottom:8px;font:12px/1.4 system-ui;background:rgba(0,0,0,.6);color:#fff;padding:3px 8px;border-radius:6px;opacity:0;transition:opacity .15s}
 .shot:hover .hint{opacity:1}
 .add-end{text-align:center}

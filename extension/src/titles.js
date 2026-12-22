@@ -24,12 +24,17 @@ export function defaultTitle(step) {
     case 'navigate':
       return `Go to ${hostOf(step.url)}${step.pageTitle ? ` (${step.pageTitle})` : ''}`;
     case 'click':
+      if (step.button === 'right') return `Right-click ${targetName(t)}`;
+      if (step.clicks === 2) return `Double-click ${targetName(t)}`;
       if (t?.role === 'checkbox') return `Check ${targetName(t)}`;
       return `Click ${targetName(t)}`;
+    case 'drag':
+      return step.toTarget ? `Drag ${targetName(t)} to ${targetName(step.toTarget)}` : `Drag across ${targetName(t)}`;
     case 'type': {
       const where = targetName(t);
       const enter = step.pressEnter ? ' and press Enter' : '';
       if (step.sensitive) return `Enter your ${t?.label ? t.label.toLowerCase() : 'value'} in ${where}${enter}`;
+      if (step.value == null) return `Type your text in ${where}${enter}`;
       return `Type ${quote(step.value)} in ${where}${enter}`;
     }
     case 'select':
