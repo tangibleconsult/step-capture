@@ -178,7 +178,7 @@ export class Session {
     if (!t) return;
     this.typing = null;
     clearTimeout(t.timer);
-    const latest = this.helper.request('value', {}, 500);
+    const latest = this.helper.request('value');
     this.record(async () => {
       const [r, now] = [await t.snapshot, await latest];
       const target = this.target(r?.el, r?.fg);
@@ -220,7 +220,7 @@ export class Session {
   async redaction(win, fg) {
     const w = win?.shell ? fg : win;
     if (!w?.hwnd) return { rects: [], checked: false };
-    const r = await this.helper.request('fields', { hwnd: w.hwnd }, 1200);
+    const r = await this.helper.request('fields', { hwnd: w.hwnd });
     const key = `${w.hwnd}:${JSON.stringify(w.rect)}`;
     if (!r?.fields) {
       const cached = this.fieldCache.get(key);

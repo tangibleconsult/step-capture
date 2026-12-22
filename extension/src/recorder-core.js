@@ -46,7 +46,7 @@ export async function processShot(bmp, raw) {
 function sameTarget(a, b) {
   if (!a || !b) return false;
   if (a.ref || b.ref) return a.ref === b.ref;
-  return a.selector === b.selector;
+  return !!a.selector && a.selector === b.selector;
 }
 
 // takeShot() resolves to an ImageBitmap/VideoFrame-like image, or null. Returns the guide if it changed.
@@ -64,7 +64,8 @@ export async function addStep(guideId, raw, takeShot) {
     return guide;
   }
   // The second press of a double-click updates the click that is already there.
-  if (raw.kind === 'click' && raw.clicks === 2 && last?.kind === 'click' && same && last.button === raw.button) {
+  const sameSpot = same || (raw.target?.role === 'window' && last?.target?.role === 'window' && Date.now() - last.timestamp < 1500);
+  if (raw.kind === 'click' && raw.clicks === 2 && last?.kind === 'click' && sameSpot && last.button === raw.button) {
     last.clicks = 2;
     if (last.titleIsAuto) last.title = defaultTitle(last);
     await putGuide(guide);

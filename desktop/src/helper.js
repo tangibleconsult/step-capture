@@ -36,7 +36,13 @@ export class Helper {
     child?.kill();
   }
 
-  request(cmd, args = {}, timeout = 1200) {
+  // The first answers after launch take seconds while Windows loads UI Automation. Wait for them
+  // before recording, or the first steps would have no names.
+  async warmUp() {
+    await Promise.all([this.request('focused', {}, 15000), this.request('at', { x: 1, y: 1 }, 15000)]);
+  }
+
+  request(cmd, args = {}, timeout = 3000) {
     this.start();
     if (!this.#child) return Promise.resolve(null);
     const id = ++this.#id;

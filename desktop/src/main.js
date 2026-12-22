@@ -105,7 +105,7 @@ async function start() {
     }),
     isShortcut: (e) => e.keycode === UiohookKey.R && e.altKey && e.ctrlKey,
   });
-  helper.start();
+  await helper.warmUp();
   mainWindow?.minimize();
   openPill();
   uIOhook.start(); // global input is only watched while recording
@@ -118,7 +118,6 @@ async function stop() {
   recording = null;
   await finished.finishAll();
   const guideId = await call('recorder:finish');
-  helper.stop();
   pill?.destroy();
   setState({ recording: false, paused: false });
   const isNew = !mainWindow;
@@ -219,4 +218,5 @@ app.whenReady().then(async () => {
   recorderWindow.loadURL(`${ORIGIN}/recorder.html`);
   await ready;
   openMain();
+  helper.warmUp(); // so that Record starts quickly
 });

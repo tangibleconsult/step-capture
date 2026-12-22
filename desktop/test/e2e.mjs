@@ -33,7 +33,7 @@ async function windowsForm() {
   for (let l; (l = await next()) !== 'ready';) { const [id, ...n] = l.split(' '); rects[id] = n.map(Number); }
   const send = async (line) => { child.stdin.write(line + '\n'); await next(); };
   return {
-    env: {},
+    env: {}, rects,
     click: (id, how = '', dy) => { const [x, y, w, h] = rects[id]; return send(`click ${x + across(id, w) | 0} ${y + (dy ?? h / 2) | 0} ${how}`.trim()); },
     keys: (text) => send(`keys ${text}`),
     close: () => child.stdin.end(),
@@ -66,7 +66,7 @@ require('readline').createInterface({ input: process.stdin }).on('line', async (
   const rects = await ask({ cmd: 'rects' });
   const x = (...a) => execFileSync('xdotool', a.map(String));
   return {
-    env: { STEPCAPTURE_HELPER: helper },
+    env: { STEPCAPTURE_HELPER: helper }, rects,
     click: async (id, how, dy) => { const [l, t, w, h] = rects[id]; x('mousemove', l + across(id, w) | 0, t + (dy ?? h / 2) | 0); await sleep(60); x('click', ...(how === 'double' ? ['--repeat', 2, '--delay', 60] : []), how === 'right' ? 3 : 1); },
     keys: async (text) => { for (const p of text.split(/(\{ENTER\}|\^s)/).filter(Boolean)) p === '{ENTER}' ? x('key', 'Return') : p === '^s' ? x('key', 'ctrl+s') : x('type', '--delay', 25, p); },
     close: async () => { await browser.close(); server.close(); },
@@ -120,6 +120,7 @@ writeFileSync(path.join(OUT, 'desktop-guide.json'), JSON.stringify(guide, null, 
 console.log(guide.title);
 for (const s of guide.steps) console.log(` - ${s.title} | ${s.app} / ${s.pageTitle} | shot=${JSON.stringify(s.imageSize)} hl=${JSON.stringify(s.highlight)} check=${!!s.checkPrivacy}`);
 await editor.screenshot({ path: path.join(OUT, 'desktop-editor.png'), fullPage: true });
+if (process.env.CI) console.log('THUMB ' + (await editor.screenshot({ type: 'jpeg', quality: 35, fullPage: true, scale: 'css', clip: { x: 100, y: 0, width: 960, height: 2100 } })).toString('base64')); // TEMP
 
 // Export: HTML through the page, PDF through the main process with the save dialog answered.
 await app.evaluate(({ dialog, session }, out) => {
@@ -143,6 +144,11 @@ assert.deepEqual(titles, [
 ]);
 assert.ok(guide.steps.every((s) => s.screenshotId && s.imageSize.w > 600 && !s.checkPrivacy));
 assert.ok(!JSON.stringify(guide).includes('hunter2'));
+// The highlight sits on the button that was clicked, in screenshot pixels.
+const screenWidth = await app.evaluate(({ screen }) => { const d = screen.getPrimaryDisplay(); return d.size.width * d.scaleFactor; });
+const save = guide.steps.find((s) => /Save order/.test(s.title)), k = save.imageSize.w / screenWidth;
+const [left, top, width, height] = form.rects.btnSave.map((n) => n * k), hl = save.highlight;
+assert.ok(Math.abs(hl.x - left) < 4 && Math.abs(hl.y - top) < 4 && Math.abs(hl.w - width) < 8 && Math.abs(hl.h - height) < 8, `highlight ${JSON.stringify(hl)} is not on ${[left, top, width, height]}`);
 assert.ok(readFileSync(path.join(OUT, 'desktop.html'), 'utf8').includes('data:image/png'));
 assert.equal(readFileSync(path.join(OUT, 'desktop.pdf')).subarray(0, 5).toString(), '%PDF-');
 assert.deepEqual(errors, []);
