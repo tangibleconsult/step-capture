@@ -1,0 +1,20 @@
+{
+  "name": "stepcapture",
+  "version": "1.0.0",
+  "description": "Record browser workflows as step-by-step SOPs and AI agent guides",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "test": "node --test test/"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "jszip": "^3.10.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,10 @@
+<!doctype html><html><head><title>Acme Portal – Sign in</title>
+<style>body{font:16px system-ui;background:#f3f4f6;margin:0}.card{width:360px;margin:60px auto;background:#fff;padding:28px;border-radius:12px;box-shadow:0 2px 10px #0001}
+label{display:block;margin:12px 0 4px;font-weight:600}input,select{width:100%;padding:9px;border:1px solid #ccc;border-radius:6px;font:inherit;box-sizing:border-box}
+button{margin-top:18px;width:100%;padding:10px;background:#0a7c4a;color:#fff;border:0;border-radius:6px;font:600 16px system-ui}</style></head>
+<body><div class="card"><h2>Sign in to Acme</h2>
+<form action="dashboard.html" onsubmit="event.preventDefault(); setTimeout(()=>location.href='dashboard.html',700)">
+<label for="email">Work email</label><input id="email" name="email" type="email" placeholder="you@company.com">
+<label for="pw">Password</label><input id="pw" name="password" type="password">
+<label for="region">Region</label><select id="region"><option>North America</option><option>Europe</option><option>Asia Pacific</option></select>
+<button type="submit">Sign in</button></form></div></body></html>

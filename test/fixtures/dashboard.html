@@ -1,0 +1,9 @@
+<!doctype html><html><head><title>Acme Portal – Dashboard</title>
+<style>body{font:16px system-ui;margin:0}nav{background:#0a7c4a;color:#fff;padding:14px 20px;display:flex;gap:20px}nav a{color:#fff}
+main{padding:24px}button{padding:9px 16px;border-radius:6px;border:1px solid #0a7c4a;background:#fff;color:#0a7c4a;font:600 15px system-ui}
+.toast{display:none;margin-top:16px;padding:10px;background:#e7f6ee;border-radius:6px}</style></head>
+<body><nav><b>Acme</b><a href="#">Orders</a><a href="#">Reports</a></nav>
+<main><h1>Welcome back</h1><p>Create a new purchase order for your team.</p>
+<label for="po">PO description</label> <input id="po" style="padding:8px;width:280px">
+<button id="new-po" onclick="document.querySelector('.toast').style.display='block'">Create purchase order</button>
+<div class="toast">Purchase order PO-1042 created.</div></main></body></html>

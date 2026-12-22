@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" class="print">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Print</title>
+<style id="doc-css"></style>
+<style>
+.printbar{position:sticky;top:0;background:#17181c;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:center;font:14px system-ui}
+.printbar button{font:inherit;padding:6px 14px;border-radius:8px;border:0;background:#2f6fed;color:#fff;font-weight:600;cursor:pointer}
+@media print{.printbar{display:none}}
+</style>
+</head>
+<body>
+<div class="printbar">Choose <b>Save as PDF</b> as the destination in the print dialog. <button id="print">Print / Save PDF</button></div>
+<main id="doc"></main>
+<script src="print.js" type="module"></script>
+</body>
+</html>

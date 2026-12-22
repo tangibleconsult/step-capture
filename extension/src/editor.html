@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StepCapture</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="#" class="brand"><span class="dot"></span>StepCapture</a>
+    <nav>
+      <button id="btn-settings" class="ghost">Settings</button>
+    </nav>
+  </header>
+
+  <main id="library" hidden>
+    <div class="lib-head">
+      <h1>Your guides</h1>
+      <div class="actions">
+        <label class="btn ghost">Import JSON<input id="import" type="file" accept="application/json" hidden></label>
+        <button id="btn-new">New blank guide</button>
+      </div>
+    </div>
+    <p class="muted">Start a recording from the StepCapture toolbar button, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>.</p>
+    <div id="guide-grid" class="grid"></div>
+  </main>
+
+  <main id="editor" hidden>
+    <section class="guide-head">
+      <textarea id="g-title" class="title-input" rows="1" placeholder="Guide title"></textarea>
+      <textarea id="g-summary" class="summary-input" rows="2" placeholder="Summary: what this guide accomplishes, who it is for, and what you need before starting."></textarea>
+      <div class="toolbar">
+        <div class="seg" role="radiogroup" aria-label="Audience">
+          <button data-aud="human" role="radio">SOP for people</button>
+          <button data-aud="agent" role="radio">AI agent guide</button>
+        </div>
+        <span class="spacer"></span>
+        <button id="btn-ai" class="primary">✦ Write with Claude</button>
+        <div class="menu">
+          <button id="btn-export">Export ▾</button>
+          <div class="menu-list" id="export-menu" hidden>
+            <button data-exp="pdf">PDF (print)</button>
+            <button data-exp="html">HTML page</button>
+            <button data-exp="md">Markdown (.zip)</button>
+            <button data-exp="json">JSON backup</button>
+          </div>
+        </div>
+        <button id="btn-delete-guide" class="ghost danger" title="Delete guide">Delete</button>
+      </div>
+      <div id="ai-status" class="ai-status" hidden></div>
+    </section>
+    <ol id="steps" class="steps"></ol>
+    <div class="add-end"><button id="btn-add-step" class="ghost">+ Add text step</button></div>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>Settings</h2>
+      <label>Anthropic API key
+        <input id="s-key" type="password" autocomplete="off" placeholder="sk-ant-…">
+        <small>Stored only in this browser. Used to call the Claude API directly.</small>
+      </label>
+      <label>Model
+        <select id="s-model">
+          <option value="claude-opus-5-5">Claude Opus 5.5 (best quality)</option>
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (faster, cheaper)</option>
+          <option value="claude-haiku-5-5">Claude Haiku 5.5 (fastest, cheapest)</option>
+        </select>
+      </label>
+      <label>Redaction while recording
+        <select id="s-redact">
+          <option value="sensitive">Blur sensitive fields (passwords, cards, tokens…)</option>
+          <option value="all-inputs">Blur every text field</option>
+        </select>
+        <small>Mark any element with <code>data-sc-redact</code> to always blur it.</small>
+      </label>
+      <label class="check"><input id="s-images" type="checkbox"> Send screenshots to Claude for better step text</label>
+      <div class="dialog-actions">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button id="s-save" value="save" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="editor.js" type="module"></script>
+</body>
+</html>

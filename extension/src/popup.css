@@ -1,0 +1,27 @@
+:root { --bg:#fff; --fg:#17181c; --muted:#6b6f78; --line:#e4e5e9; --accent:#2f6fed; --rec:#e5484d; --soft:#f4f5f7; }
+[hidden]{display:none!important}
+@media (prefers-color-scheme: dark) { :root { --bg:#17181c; --fg:#eceef2; --muted:#9a9fa9; --line:#2c2e35; --soft:#22242a; --accent:#5b8cff; } }
+* { box-sizing: border-box; }
+body { width: 320px; margin: 0; font: 13px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--fg); }
+header { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid var(--line); }
+.brand { font-weight:700; display:flex; align-items:center; gap:7px; }
+.dot { width:10px; height:10px; border-radius:3px; background:var(--accent); display:inline-block; }
+.status { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+.status.rec { color:var(--rec); font-weight:700; }
+section { padding:12px 14px; border-bottom:1px solid var(--line); }
+section:last-child { border-bottom:0; }
+button { font:inherit; border:1px solid var(--line); background:var(--soft); color:var(--fg); padding:7px 12px; border-radius:8px; cursor:pointer; }
+button:hover { filter:brightness(.97); }
+button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+button.big { width:100%; padding:11px; font-size:14px; }
+#start { background:var(--rec); border-color:var(--rec); }
+button.link { border:0; background:none; color:var(--accent); padding:4px 0; }
+.row { display:flex; gap:8px; } .row button { flex:1; }
+.hint { color:var(--muted); font-size:12px; margin:8px 0 0; }
+.count { margin-bottom:10px; } .count strong { font-size:18px; }
+kbd { font:11px ui-monospace, monospace; border:1px solid var(--line); border-radius:4px; padding:0 4px; }
+h3 { margin:0 0 6px; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+ul { list-style:none; margin:0; padding:0; }
+li a { display:block; padding:5px 0; color:var(--fg); text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+li a:hover { color:var(--accent); }
+li small { color:var(--muted); }

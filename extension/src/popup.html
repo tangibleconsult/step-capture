@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span>StepCapture</div>
+    <span id="status" class="status">Idle</span>
+  </header>
+  <section id="idle">
+    <button id="start" class="primary big">● Start recording</button>
+    <p class="hint">Click through your workflow. Each click and entry becomes a step with a screenshot. Shortcut: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></p>
+  </section>
+  <section id="active" hidden>
+    <div class="count"><strong id="count">0</strong> steps captured</div>
+    <div class="row">
+      <button id="pause">Pause</button>
+      <button id="stop" class="primary">Stop &amp; edit</button>
+    </div>
+  </section>
+  <section>
+    <h3>Recent guides</h3>
+    <ul id="recent"></ul>
+    <button id="library" class="link">Open library →</button>
+  </section>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
