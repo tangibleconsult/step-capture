@@ -5,7 +5,7 @@
 // Needs Playwright. Set APP to a packaged executable to test that instead of the source build.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
@@ -122,13 +122,16 @@ for (const s of guide.steps) console.log(` - ${s.title} | ${s.app} / ${s.pageTit
 await editor.screenshot({ path: path.join(OUT, 'desktop-editor.png'), fullPage: true });
 
 // Export: HTML through the page, PDF through the main process with the save dialog answered.
-await app.evaluate(({ dialog, session }, out) => {
-  dialog.showSaveDialog = async () => ({ filePath: `${out}/desktop.pdf` });
-  session.defaultSession.on('will-download', (_e, item) => item.setSavePath(`${out}/desktop.html`));
-}, OUT.replaceAll('\\', '/'));
+const exports = [path.join(OUT, 'desktop.pdf'), path.join(OUT, 'desktop.html')];
+for (const f of exports) rmSync(f, { force: true });
+await app.evaluate(({ dialog, session }, [pdf, html]) => {
+  dialog.showSaveDialog = async () => ({ filePath: pdf });
+  session.defaultSession.on('will-download', (_e, item) => item.setSavePath(html));
+}, exports);
 await editor.click('#btn-export'); await editor.click('[data-exp=html]');
 await editor.click('#btn-export'); await editor.click('[data-exp=pdf]');
-await sleep(5000);
+for (let i = 0; i < 40 && !exports.every((f) => existsSync(f)); i++) await sleep(500);
+await sleep(500);
 
 const titles = guide.steps.map((s) => s.title);
 assert.deepEqual(titles, [
